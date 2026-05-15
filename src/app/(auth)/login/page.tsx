@@ -73,20 +73,11 @@ export default function LoginPage() {
               Welcome back.
             </h1>
             <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.55, color: "#52525B" }}>
-              Pick up where you left off — you&apos;re{" "}
-              <strong style={{ color: "#0B0B0F" }}>3 lessons</strong> away from{" "}
-              <em style={{ fontStyle: "normal", color: "#4F46E5" }}>TypeScript: Generics</em>.
+              Continue your learning journey.
             </p>
           </div>
 
           <LoginForm />
-
-          <p style={{ margin: 0, fontSize: 12, color: "#9CA3AF", textAlign: "center" }}>
-            By signing in you agree to our{" "}
-            <a href="#" style={{ color: "#52525B", textDecoration: "underline" }}>Terms</a>
-            {" "}&{" "}
-            <a href="#" style={{ color: "#52525B", textDecoration: "underline" }}>Privacy Policy</a>.
-          </p>
         </div>
       </div>
     </div>

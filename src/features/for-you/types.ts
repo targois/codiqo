@@ -1,8 +1,15 @@
 import type { ProgrammingLanguage, UserLearningLevel } from "@/features/onboarding/types";
 
-export type LessonDifficulty = "BEGINNER" | "BASIC" | "INTERMEDIATE";
+export type LessonDifficulty = "BEGINNER" | "BASIC" | "INTERMEDIATE" | "ADVANCED";
+
+export interface TrackProgress {
+  language: string;
+  progressPercent: number;
+}
 
 export interface ForYouUser {
+  username: string;
+  displayName: string | null;
   xp: number;
   streak: number;
   level: number;
@@ -25,6 +32,10 @@ export interface RecommendedLesson {
   estimatedMinutes: number;
   xpReward: number;
   difficulty: LessonDifficulty;
+  progressPercent: number;
+  completedLessons: number;
+  totalLessons: number;
+  language: string;
 }
 
 export interface NextLesson {
@@ -46,4 +57,5 @@ export interface ForYouData {
   recommendedLesson: RecommendedLesson | null;
   nextLessons: NextLesson[];
   stats: ForYouStats;
+  tracks: TrackProgress[];
 }

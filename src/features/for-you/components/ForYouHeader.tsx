@@ -16,7 +16,7 @@ interface Props {
 
 export default function ForYouHeader({ user, onboarding }: Props) {
   const lang = onboarding?.selectedLanguage ?? null;
-  const firstName = "Jane";
+  const displayName = user.displayName ?? user.username;
 
   return (
     <section
@@ -48,7 +48,7 @@ export default function ForYouHeader({ user, onboarding }: Props) {
             lineHeight: 1.05,
           }}
         >
-          {getGreeting()}, {firstName}.
+          {getGreeting()}, {displayName}.
         </h1>
         <p style={{ marginTop: 8, marginBottom: 0, fontSize: 15, color: "#52525B", lineHeight: 1.5 }}>
           {user.streak > 0 ? (

@@ -1,19 +1,13 @@
 import Link from "next/link";
-import type { DailyProgress, LessonDifficulty, RecommendedLesson } from "@/features/for-you/types";
+import type { LessonDifficulty, RecommendedLesson } from "@/features/for-you/types";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
 
 interface Props {
   lesson: RecommendedLesson;
-  dailyProgress: DailyProgress;
 }
 
-export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) {
-  const progressPct =
-    dailyProgress.totalLessons > 0
-      ? Math.round((dailyProgress.completedLessons / dailyProgress.totalLessons) * 100)
-      : 0;
-
+export default function RecommendedLessonCard({ lesson }: Props) {
   return (
     <section
       style={{
@@ -81,12 +75,12 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
                 height: "100%",
                 background: "linear-gradient(90deg, #BEF264, #4F46E5)",
                 borderRadius: 999,
-                width: `${progressPct}%`,
+                width: `${lesson.progressPercent}%`,
               }}
             />
           </div>
           <span style={{ fontSize: 12, ...MONO, color: "rgba(255,255,255,0.6)" }}>
-            {dailyProgress.completedLessons} of {dailyProgress.totalLessons} lessons
+            {lesson.completedLessons} of {lesson.totalLessons} lessons
           </span>
         </div>
 
@@ -126,7 +120,8 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
           >
             Resume lesson <ArrowRightIcon />
           </Link>
-          <button
+          <Link
+            href="/track/python"
             style={{
               height: 46,
               padding: "0 18px",
@@ -137,10 +132,13 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
               fontFamily: "inherit",
               fontSize: 14,
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              textDecoration: "none",
             }}
           >
             View track
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -159,6 +157,7 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
             boxShadow: "0 30px 60px -20px rgba(0,0,0,0.6)",
           }}
         >
+          {/* Chrome bar */}
           <div
             style={{
               display: "flex",
@@ -172,9 +171,10 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
             <span style={{ width: 10, height: 10, borderRadius: 999, background: "#FEBC2E" }} />
             <span style={{ width: 10, height: 10, borderRadius: 999, background: "#28C840" }} />
             <span style={{ ...MONO, fontSize: 11.5, color: "rgba(255,255,255,0.5)", marginLeft: 8 }}>
-              generics.ts
+              hello.py
             </span>
           </div>
+          {/* Python snippet */}
           <pre
             style={{
               margin: 0,
@@ -186,9 +186,16 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
               whiteSpace: "pre",
             }}
           >
-            {"function "}<span style={{ color: "#BEF264" }}>identity</span>{"<"}<span style={{ color: "#A5B4FC" }}>T</span>{">(value: "}<span style={{ color: "#A5B4FC" }}>T</span>{"): "}<span style={{ color: "#A5B4FC" }}>T</span>{" {\n  return value;\n}\n\n"}<span style={{ color: "rgba(255,255,255,0.4)" }}>{"// ✦ Try it"}</span>{"\nidentity<"}<span style={{ color: "#A5B4FC" }}>string</span>{">("}  <span style={{ color: "#FBBF24" }}>{'"hi"'}</span>{");\nidentity<"}<span style={{ color: "#A5B4FC" }}>number</span>{">("}<span style={{ color: "#FBBF24" }}>42</span>{");"}
+            <span style={{ color: "rgba(255,255,255,0.35)" }}># ✦ Your first program</span>{"\n"}
+            {"\n"}
+            <span style={{ color: "#A5B4FC" }}>name</span>{" = "}<span style={{ color: "#FBBF24" }}>&quot;Sophia&quot;</span>{"\n"}
+            <span style={{ color: "#BEF264" }}>print</span>{"("}<span style={{ color: "#FBBF24" }}>&quot;Hello,&quot;</span>{", "}<span style={{ color: "#A5B4FC" }}>name</span>{")"}{"\n"}
+            {"\n"}
+            <span style={{ color: "#A5B4FC" }}>age</span>{" = "}<span style={{ color: "#FBBF24" }}>22</span>{"\n"}
+            <span style={{ color: "#BEF264" }}>print</span>{"("}<span style={{ color: "#FBBF24" }}>&quot;Age:&quot;</span>{", "}<span style={{ color: "#A5B4FC" }}>age</span>{")"}
           </pre>
         </div>
+        {/* Decorative ring */}
         <div
           style={{
             position: "absolute",
@@ -205,6 +212,8 @@ export default function RecommendedLessonCard({ lesson, dailyProgress }: Props) 
     </section>
   );
 }
+
+/* ─── Sub-components ─────────────────────────────────── */
 
 function MetaPill({ children }: { children: React.ReactNode }) {
   return (
@@ -226,27 +235,37 @@ function MetaPill({ children }: { children: React.ReactNode }) {
   );
 }
 
+const DIFFICULTY_STYLES: Record<
+  LessonDifficulty,
+  { bg: string; border: string; color: string; label: string }
+> = {
+  BEGINNER:     { bg: "rgba(255,255,255,0.06)", border: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.85)", label: "Beginner" },
+  BASIC:        { bg: "rgba(255,255,255,0.06)", border: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.85)", label: "Basic" },
+  INTERMEDIATE: { bg: "rgba(190,242,100,0.14)", border: "rgba(190,242,100,0.3)",  color: "#BEF264",                label: "Intermediate" },
+  ADVANCED:     { bg: "rgba(251,191,36,0.12)",  border: "rgba(251,191,36,0.3)",   color: "#FBBF24",                label: "Advanced" },
+};
+
 function DifficultyPill({ difficulty }: { difficulty: LessonDifficulty }) {
-  const isIntermediate = difficulty === "INTERMEDIATE";
-  const label = difficulty === "BEGINNER" ? "Beginner" : difficulty === "BASIC" ? "Basic" : "Intermediate";
+  const s = DIFFICULTY_STYLES[difficulty] ?? DIFFICULTY_STYLES.BEGINNER;
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
         padding: "5px 10px",
         fontSize: 12,
-        background: isIntermediate ? "rgba(190,242,100,0.14)" : "rgba(255,255,255,0.06)",
-        border: `1px solid ${isIntermediate ? "rgba(190,242,100,0.3)" : "rgba(255,255,255,0.08)"}`,
+        background: s.bg,
+        border: `1px solid ${s.border}`,
         borderRadius: 999,
-        color: isIntermediate ? "#BEF264" : "rgba(255,255,255,0.85)",
+        color: s.color,
       }}
     >
-      {label}
+      {s.label}
     </span>
   );
 }
+
+/* ─── Icons ──────────────────────────────────────────── */
 
 function ClockIcon() {
   return (

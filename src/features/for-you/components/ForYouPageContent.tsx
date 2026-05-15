@@ -13,49 +13,52 @@ interface Props {
 }
 
 export default function ForYouPageContent({ data }: Props) {
-  const { user, onboarding, dailyProgress, recommendedLesson, nextLessons } = data;
+  const { user, onboarding, recommendedLesson, nextLessons, tracks } = data;
 
   return (
     <div
       style={{
         display: "grid",
         gridTemplateColumns: "260px 1fr",
-        minHeight: "100vh",
+        height: "100vh",
+        overflow: "hidden",
         background: "#FAFAF7",
         color: "#0B0B0F",
       }}
     >
-      <ForYouSidebar user={user} />
+      <ForYouSidebar user={user} tracks={tracks} />
 
-      <main style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <main style={{ display: "flex", flexDirection: "column", minHeight: 0, overflow: "hidden" }}>
         <ForYouTopBar />
 
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "28px 32px 32px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 24,
-          }}
-        >
-          <ForYouHeader user={user} onboarding={onboarding} />
+        {/* Scroll container: height-constrained, clips overflow */}
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+          {/* Content column: unconstrained, grows to natural height so scroll works */}
+          <div
+            style={{
+              padding: "28px 32px 32px",
+              display: "flex",
+              flexDirection: "column",
+              gap: 24,
+            }}
+          >
+            <ForYouHeader user={user} onboarding={onboarding} />
 
-          {recommendedLesson ? (
-            <RecommendedLessonCard lesson={recommendedLesson} dailyProgress={dailyProgress} />
-          ) : (
-            <EmptyLessonsState />
-          )}
+            {recommendedLesson ? (
+              <RecommendedLessonCard lesson={recommendedLesson} />
+            ) : (
+              <EmptyLessonsState />
+            )}
 
-          <section style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 18 }}>
-            {nextLessons.length > 0 && <NextLessonsList lessons={nextLessons} />}
+            <section style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 18 }}>
+              {nextLessons.length > 0 && <NextLessonsList lessons={nextLessons} />}
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <DailyChallengeCard />
-              <SmallCards />
-            </div>
-          </section>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <DailyChallengeCard />
+                <SmallCards />
+              </div>
+            </section>
+          </div>
         </div>
       </main>
     </div>
