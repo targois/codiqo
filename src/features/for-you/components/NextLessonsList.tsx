@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { NextLesson } from "@/features/for-you/types";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
@@ -40,9 +41,17 @@ export default function NextLessonsList({ lessons }: Props) {
             Up next this week
           </h3>
         </div>
-        <span style={{ fontSize: 13, color: "#4F46E5", cursor: "pointer", fontWeight: 500 }}>
+        <Link
+          href="/track/python"
+          style={{
+            fontSize: 13,
+            color: "#4F46E5",
+            fontWeight: 500,
+            textDecoration: "none",
+          }}
+        >
           See full path →
-        </span>
+        </Link>
       </div>
 
       <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -73,21 +82,23 @@ function LessonRow({
 }) {
   const num = String(index + 1).padStart(2, "0");
 
-  return (
-    <li
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        padding: "12px 12px",
-        borderRadius: 12,
-        border: isActive
-          ? "1px solid rgba(79,70,229,0.18)"
-          : "1px solid transparent",
-        background: isActive ? "rgba(79,70,229,0.06)" : "transparent",
-        opacity: lesson.isLocked ? 0.6 : 1,
-      }}
-    >
+  const rowStyle: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: 14,
+    padding: "12px 12px",
+    borderRadius: 12,
+    border: isActive
+      ? "1px solid rgba(79,70,229,0.18)"
+      : "1px solid transparent",
+    background: isActive ? "rgba(79,70,229,0.06)" : "transparent",
+    opacity: lesson.isLocked ? 0.6 : 1,
+    textDecoration: "none",
+    color: "inherit",
+  };
+
+  const inner = (
+    <>
       <span
         style={{
           width: 30,
@@ -104,21 +115,26 @@ function LessonRow({
             : isActive
             ? "#4F46E5"
             : "rgba(11,11,15,0.05)",
-          color: lesson.isLocked ? "#9CA3AF" : "#fff",
+          color: lesson.isLocked ? "#9CA3AF" : lesson.isCompleted || isActive ? "#fff" : "#52525B",
           border: lesson.isLocked ? "1px dashed rgba(11,11,15,0.18)" : "none",
         }}
       >
-        {lesson.isCompleted ? (
-          <CheckIcon />
-        ) : lesson.isLocked ? (
-          <LockIcon />
-        ) : (
-          num
-        )}
+        {lesson.isCompleted ? <CheckIcon /> : lesson.isLocked ? <LockIcon /> : num}
       </span>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14.5, fontWeight: 500, color: "#0B0B0F" }}>{lesson.title}</div>
+        <div
+          style={{
+            fontSize: 14.5,
+            fontWeight: 500,
+            color: "#0B0B0F",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {lesson.title}
+        </div>
       </div>
 
       {isActive && (
@@ -160,9 +176,21 @@ function LessonRow({
             borderRadius: 999,
           }}
         >
-          +20 XP
+          ✓
         </span>
       )}
+    </>
+  );
+
+  if (lesson.isLocked) {
+    return <li style={rowStyle}>{inner}</li>;
+  }
+
+  return (
+    <li style={{ listStyle: "none" }}>
+      <Link href={`/lessons/${lesson.id}`} style={rowStyle}>
+        {inner}
+      </Link>
     </li>
   );
 }

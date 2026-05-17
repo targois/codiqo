@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import type {
   LessonBlock,
@@ -31,8 +31,39 @@ export default function LessonPageContent({ data }: Props) {
   const [quizPassed, setQuizPassed] = useState<boolean>(
     () => Boolean(lesson?.isCompleted) || !hasQuiz,
   )
-  const [completing, setCompleting] = useState(false)
   const [completionResult, setCompletionResult] = useState<LessonCompleteResponse | null>(null)
+
+  // Auto-trigger the backend completion as soon as the user "passes" the
+  // lesson — either by passing the quiz or by opening a quiz-less lesson.
+  // This collapses the previous two-step flow ("REWARD" → click → "XP
+  // EARNED" → click) into a single completion screen.
+  useEffect(() => {
+    if (!quizPassed) return
+    if (!lesson) return
+    if (lesson.isCompleted) return // Revisit — no XP to award.
+    if (completionResult) return
+
+    let cancelled = false
+    completeLesson(lesson.id)
+      .then((result) => {
+        if (!cancelled) setCompletionResult(result)
+      })
+      .catch(() => {
+        if (cancelled) return
+        // Optimistic fallback so the user can still progress visually if
+        // the API call fails.
+        setCompletionResult({
+          xpEarned: lesson.xpReward,
+          totalXp: lesson.xpReward,
+          level: 1,
+          leveledUp: false,
+          streak: 1,
+        })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [quizPassed, lesson, completionResult])
 
   // Defensive guard — should not trigger when the API adapter returns a valid shape,
   // but protects against malformed responses without crashing the page.
@@ -59,33 +90,16 @@ export default function LessonPageContent({ data }: Props) {
     setQuizPassed(true)
   }
 
-  async function handleComplete() {
-    if (lesson!.isCompleted) {
-      if (data.nextLesson) {
-        router.push(`/lessons/${data.nextLesson.id}`)
-      } else {
-        router.push("/track/python")
-      }
-      return
-    }
+  // Single CTA destination. Used directly by the completion card.
+  const continueHref = data.nextLesson
+    ? `/lessons/${data.nextLesson.id}`
+    : "/track/python"
 
-    setCompleting(true)
-    try {
-      const result = await completeLesson(lesson!.id)
-      setCompletionResult(result)
-    } catch {
-      // Optimistic fallback so the user can still progress visually if the API call fails.
-      setCompletionResult({
-        xpEarned: lesson!.xpReward,
-        totalXp: lesson!.xpReward,
-        level: 1,
-        leveledUp: false,
-        streak: 1,
-      })
-    } finally {
-      setCompleting(false)
-    }
-  }
+  // The reward request is in flight when the user has just passed the lesson
+  // but the backend hasn't responded yet. Already-completed lessons skip the
+  // request, so they're never "loading".
+  const isLoadingReward =
+    quizPassed && !lesson.isCompleted && completionResult === null
 
   return (
     <div
@@ -139,12 +153,10 @@ export default function LessonPageContent({ data }: Props) {
             {quizPassed && (
               <LessonCompletion
                 xpReward={lesson.xpReward}
-                lessonTitle={lesson.title}
-                nextLesson={data.nextLesson}
                 alreadyCompleted={lesson.isCompleted}
-                onComplete={handleComplete}
-                completing={completing}
+                loading={isLoadingReward}
                 result={completionResult}
+                continueHref={continueHref}
               />
             )}
           </div>

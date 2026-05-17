@@ -31,9 +31,31 @@ export default function ForYouPage() {
       });
   }, [router]);
 
+  // Initial fetch on mount. We deliberately don't go through `load` because
+  // its synchronous `setStatus("loading")` would trigger a cascading render —
+  // the initial state already starts as "loading" so we just kick off the
+  // fetch directly.
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    getForYouData()
+      .then((result) => {
+        if (cancelled) return;
+        if (result.onboarding === null) {
+          router.replace("/onboarding");
+          return;
+        }
+        setData(result);
+        setStatus("ready");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        showErrorToast(err, "Failed to load your feed. Please try again.");
+        setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   if (status === "loading") {
     return <LoadingSkeleton />;

@@ -15,7 +15,10 @@ interface Props {
 }
 
 export default function ForYouHeader({ user, onboarding }: Props) {
-  const lang = onboarding?.selectedLanguage ?? null;
+  // The selected language affects the curriculum elsewhere — it's intentionally
+  // not surfaced in the header copy yet.
+  void onboarding;
+
   const displayName = user.displayName ?? user.username;
 
   return (
@@ -63,40 +66,45 @@ export default function ForYouHeader({ user, onboarding }: Props) {
         </p>
       </div>
 
-      {/* Stat pills */}
+      {/* Stat pills — monochrome icons with restrained accent gradients.
+          The Level pill was intentionally removed: level still lives on the
+          backend and shows up on the profile, but the dashboard reads
+          cleaner with just streak + today's XP. */}
       <div style={{ display: "flex", gap: 10, flexShrink: 0 }}>
         <StatPill
-          icon={<FlameIcon />}
+          icon={<StreakIcon />}
           label="Streak"
           value={String(user.streak)}
           unit="days"
-          tone="warm"
+          accent="amber"
         />
         <StatPill
-          icon={<StarIcon />}
+          icon={<XpIcon />}
           label="XP today"
           value={String(user.xp)}
           unit="/ 60"
-          tone="cool"
-        />
-        <StatPill
-          icon={<TrophyIcon />}
-          label="Level"
-          value={String(user.level)}
-          unit={`next: ${user.level + 1}`}
-          tone="violet"
+          accent="lime"
         />
       </div>
     </section>
   );
 }
 
-type Tone = "warm" | "cool" | "violet";
+type Accent = "amber" | "lime";
 
-const tones: Record<Tone, { bg: string; fg: string }> = {
-  warm:   { bg: "rgba(251,191,36,0.12)",  fg: "#92400E" },
-  cool:   { bg: "rgba(34,211,238,0.12)",  fg: "#0E7490" },
-  violet: { bg: "rgba(79,70,229,0.10)",   fg: "#3730A3" },
+const accentStyles: Record<Accent, { gradient: string; ring: string; iconColor: string }> = {
+  amber: {
+    gradient:
+      "linear-gradient(140deg, rgba(251,191,36,0.18) 0%, rgba(251,191,36,0.04) 100%)",
+    ring: "rgba(251,191,36,0.22)",
+    iconColor: "#0B0B0F",
+  },
+  lime: {
+    gradient:
+      "linear-gradient(140deg, rgba(190,242,100,0.22) 0%, rgba(190,242,100,0.04) 100%)",
+    ring: "rgba(190,242,100,0.30)",
+    iconColor: "#0B0B0F",
+  },
 };
 
 function StatPill({
@@ -104,59 +112,118 @@ function StatPill({
   label,
   value,
   unit,
-  tone,
+  accent,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   unit: string;
-  tone: Tone;
+  accent: Accent;
 }) {
-  const t = tones[tone];
+  const a = accentStyles[accent];
   return (
     <div
       style={{
+        position: "relative",
         display: "flex",
         alignItems: "center",
-        gap: 10,
-        padding: "10px 14px 10px 12px",
+        gap: 12,
+        padding: "12px 16px 12px 12px",
         background: "#fff",
         border: "1px solid rgba(11,11,15,0.06)",
         borderRadius: 14,
-        minWidth: 140,
+        minWidth: 156,
+        boxShadow:
+          "0 1px 0 rgba(255,255,255,0.6) inset, 0 1px 2px rgba(11,11,15,0.04)",
+        overflow: "hidden",
       }}
     >
+      {/* Glassy accent layer behind the icon */}
       <span
         style={{
-          width: 30,
-          height: 30,
-          borderRadius: 9,
+          width: 36,
+          height: 36,
+          borderRadius: 10,
           display: "grid",
           placeItems: "center",
-          background: t.bg,
-          color: t.fg,
+          color: a.iconColor,
           flexShrink: 0,
+          background: a.gradient,
+          border: `1px solid ${a.ring}`,
+          boxShadow: "0 1px 0 rgba(255,255,255,0.7) inset",
         }}
       >
         {icon}
       </span>
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <span style={{ ...MONO, fontSize: 11, color: "#6B7280", letterSpacing: "0.04em" }}>{label}</span>
+      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <span
+          style={{
+            ...MONO,
+            fontSize: 10.5,
+            color: "#9CA3AF",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+          }}
+        >
+          {label}
+        </span>
         <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-          <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.02em" }}>{value}</span>
-          <span style={{ ...MONO, fontSize: 11.5, color: "#9CA3AF" }}>{unit}</span>
+          <span
+            style={{
+              fontSize: 22,
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              color: "#0B0B0F",
+            }}
+          >
+            {value}
+          </span>
+          <span style={{ ...MONO, fontSize: 11, color: "#9CA3AF" }}>{unit}</span>
         </div>
       </div>
     </div>
   );
 }
 
-function FlameIcon() {
-  return <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2c0 5-5 6-5 11a5 5 0 0 0 10 0c0-3-2-5-3-7-1-2 0-4-2-4zm-3 13a3 3 0 0 0 6 0c0-2-2-2-2-4 0 2-4 2-4 4z"/></svg>;
+/* ─── Icons ──────────────────────────────────────────────
+   All monochrome line icons sized at 16px. The accent colour
+   comes from the surrounding container, not the icon itself —
+   keeps the system feeling unified rather than candy-coloured. */
+
+function StreakIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3c1.5 3 4 4.5 4 8a4 4 0 1 1-8 0c0-1.5.6-2.7 1.5-3.5C10.5 6 11 5 12 3z" />
+      <path d="M12 14c1 .8 1.5 1.7 1.5 2.5a1.5 1.5 0 1 1-3 0c0-.8.5-1.7 1.5-2.5z" />
+    </svg>
+  );
 }
-function StarIcon() {
-  return <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+
+function XpIcon() {
+  // Minimal sparkle — the AI-tool aesthetic (Raycast, Linear).
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M11 3l1.6 4.6L17 9l-4.4 1.4L11 15l-1.6-4.6L5 9l4.4-1.4L11 3z" />
+      <path d="M18 14l.6 1.6L20 16l-1.4.6L18 18l-.6-1.4L16 16l1.4-.4L18 14z" />
+    </svg>
+  );
 }
-function TrophyIcon() {
-  return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v6a5 5 0 0 1-10 0V4z"/><path d="M17 4h3v3a3 3 0 0 1-3 3"/><path d="M7 4H4v3a3 3 0 0 0 3 3"/></svg>;
-}
+

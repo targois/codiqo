@@ -5,204 +5,238 @@ import type { LessonCompleteResponse } from "@/features/lessons/types"
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" }
 
+// 100 XP per level — matches the `Math.floor(xp/100) + 1` formula in
+// `lessonsApi.mapCompletion`. Kept local because it's a presentation concern
+// (how to slice totalXp into a within-level progress bar).
+const XP_PER_LEVEL = 100
+
 interface Props {
   xpReward: number
-  lessonTitle: string
-  nextLesson: { id: string; title: string } | null
   alreadyCompleted: boolean
-  onComplete: () => void
-  completing: boolean
+  loading: boolean
   result: LessonCompleteResponse | null
+  continueHref: string
 }
 
+// One card, one CTA. The XP, level progress, and level-up status are all
+// folded in so the user sees the full reward picture in a single moment —
+// no second "rewards" screen behind the Continue button.
 export default function LessonCompletion({
   xpReward,
-  nextLesson,
   alreadyCompleted,
-  onComplete,
-  completing,
+  loading,
   result,
+  continueHref,
 }: Props) {
-  // Case 1: Already completed before this session
-  if (alreadyCompleted && !result) {
-    return (
-      <div style={cardStyle}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#9CA3AF", display: "block" }} />
-          <span style={{ ...MONO, fontSize: 10.5, color: "rgba(255,255,255,0.35)", letterSpacing: "0.08em" }}>
-            ALREADY COMPLETED
-          </span>
-        </div>
-        <p style={{ margin: "0 0 24px", fontSize: 15, color: "rgba(255,255,255,0.55)", lineHeight: 1.6 }}>
-          You&apos;ve already completed this lesson. Great work!
+  // The XP block is shown immediately with the lesson's nominal reward
+  // (optimistic) and then refined with the real totals once the backend
+  // responds. Returning visitors don't see a reward block at all — they
+  // already earned this XP previously.
+  const showRewardBlock = !alreadyCompleted
+  const xpDisplay = result?.xpEarned ?? xpReward
+
+  return (
+    <div style={cardStyle}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 32,
+            fontWeight: 600,
+            color: "#fff",
+            letterSpacing: "-0.02em",
+            lineHeight: 1.1,
+          }}
+        >
+          Lesson Complete
+        </h2>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 14,
+            color: "rgba(255,255,255,0.45)",
+            lineHeight: 1.55,
+          }}
+        >
+          {alreadyCompleted
+            ? "Already mastered. Ready for the next one?"
+            : "Ready for the next challenge?"}
         </p>
-        {nextLesson ? (
-          <Link
-            href={`/lessons/${nextLesson.id}`}
-            style={primaryButtonStyle}
-          >
-            Continue → {nextLesson.title}
-          </Link>
-        ) : (
-          <Link href="/track/python" style={primaryButtonStyle}>
-            Back to track
-          </Link>
-        )}
       </div>
+
+      {showRewardBlock && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <Eyebrow tone="lime">XP EARNED</Eyebrow>
+          <XpAmount value={xpDisplay} />
+          <ProgressionFooter result={result} loading={loading} />
+        </div>
+      )}
+
+      <Link href={continueHref} style={primaryButtonStyle}>
+        Continue
+      </Link>
+    </div>
+  )
+}
+
+/* ─── Reward sub-blocks ──────────────────────────────── */
+
+function Eyebrow({ children, tone }: { children: React.ReactNode; tone: "lime" | "muted" }) {
+  const color = tone === "lime" ? "#BEF264" : "rgba(255,255,255,0.45)"
+  const dot = tone === "lime" ? "#22C55E" : "#9CA3AF"
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <span
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 999,
+          background: dot,
+          display: "block",
+        }}
+      />
+      <span style={{ ...MONO, fontSize: 10.5, color, letterSpacing: "0.08em" }}>
+        {children}
+      </span>
+    </div>
+  )
+}
+
+function XpAmount({ value }: { value: number }) {
+  return (
+    <div
+      style={{
+        ...MONO,
+        fontSize: 48,
+        fontWeight: 700,
+        color: "#BEF264",
+        lineHeight: 1,
+      }}
+    >
+      +{value}
+      <span style={{ fontSize: 18, marginLeft: 6, color: "rgba(190,242,100,0.6)" }}>XP</span>
+    </div>
+  )
+}
+
+// Either a "LEVEL UP" badge with the unlocked level, or an inline progress
+// bar that tells the user how close they are to the next level. While the
+// API call is in flight we render a muted skeleton so the layout doesn't
+// jump when the real numbers arrive.
+function ProgressionFooter({
+  result,
+  loading,
+}: {
+  result: LessonCompleteResponse | null
+  loading: boolean
+}) {
+  if (loading || !result) {
+    return (
+      <div
+        style={{
+          height: 36,
+          maxWidth: 280,
+          borderRadius: 10,
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.06)",
+          animation: "pulse 1.6s ease-in-out infinite",
+        }}
+        aria-label="Loading progression…"
+      />
     )
   }
 
-  // Case 2: Result returned from API
-  if (result) {
+  if (result.leveledUp) {
     return (
-      <div style={cardStyle}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#22C55E", display: "block" }} />
-          <span style={{ ...MONO, fontSize: 10.5, color: "#BEF264", letterSpacing: "0.08em" }}>
-            XP EARNED
-          </span>
-        </div>
-
-        {/* XP amount */}
-        <div style={{
-          ...MONO,
-          fontSize: 52,
-          fontWeight: 700,
-          color: "#BEF264",
-          lineHeight: 1,
-          marginBottom: 8,
-        }}>
-          +{result.xpEarned}
-          <span style={{ fontSize: 20, marginLeft: 6, color: "rgba(190,242,100,0.6)" }}>XP</span>
-        </div>
-
-        {/* Level up pill */}
-        {result.leveledUp && (
-          <div style={{
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <span
+          style={{
+            alignSelf: "flex-start",
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
-            marginBottom: 20,
-            padding: "6px 14px",
+            padding: "5px 12px",
             background: "rgba(190,242,100,0.15)",
-            border: "1px solid rgba(190,242,100,0.25)",
+            border: "1px solid rgba(190,242,100,0.3)",
             borderRadius: 999,
             ...MONO,
-            fontSize: 12,
+            fontSize: 11,
+            letterSpacing: "0.08em",
             color: "#BEF264",
-          }}>
-            ⬆ Level {result.level} unlocked!
-          </div>
-        )}
-
-        <div style={{ height: 1, background: "rgba(255,255,255,0.06)", margin: "20px 0" }} />
-
-        {nextLesson ? (
-          <Link
-            href={`/lessons/${nextLesson.id}`}
-            style={primaryButtonStyle}
-          >
-            Continue → {nextLesson.title}
-          </Link>
-        ) : (
-          <Link href="/track/python" style={primaryButtonStyle}>
-            Back to track
-          </Link>
-        )}
+            fontWeight: 600,
+          }}
+        >
+          <ArrowUpIcon /> LEVEL UP
+        </span>
+        <span
+          style={{
+            fontSize: 14,
+            color: "rgba(255,255,255,0.78)",
+            lineHeight: 1.4,
+          }}
+        >
+          Level {result.level} unlocked
+        </span>
       </div>
     )
   }
 
-  // Case 3: Waiting for user to finalize (quiz just passed)
+  // XP earned within the current level, capped at the bar width.
+  const xpInLevel = Math.max(
+    0,
+    Math.min(XP_PER_LEVEL, result.totalXp - (result.level - 1) * XP_PER_LEVEL),
+  )
+  const xpToNext = XP_PER_LEVEL - xpInLevel
+  const percent = Math.round((xpInLevel / XP_PER_LEVEL) * 100)
+  const nextLevel = result.level + 1
+
   return (
-    <div style={cardStyle}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
-        <span style={{ width: 8, height: 8, borderRadius: 999, background: "#22C55E", display: "block", flexShrink: 0 }} />
-        <span style={{ ...MONO, fontSize: 10.5, color: "#BEF264", letterSpacing: "0.08em" }}>
-          LESSON COMPLETE
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 320 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <span style={{ ...MONO, fontSize: 11, color: "rgba(255,255,255,0.55)", letterSpacing: "0.05em" }}>
+          {xpInLevel} / {XP_PER_LEVEL} XP TO LEVEL {nextLevel}
+        </span>
+        <span style={{ ...MONO, fontSize: 11, color: "rgba(190,242,100,0.7)" }}>
+          {xpToNext} XP left
         </span>
       </div>
-
-      <div style={{ fontSize: 32, fontWeight: 600, color: "#fff", marginBottom: 12, letterSpacing: "-0.02em" }}>
-        Well done.
-      </div>
-
-      {/* XP badge */}
-      <div style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "10px 18px",
-        background: "rgba(190,242,100,0.12)",
-        border: "1px solid rgba(190,242,100,0.2)",
-        borderRadius: 14,
-        marginBottom: 28,
-      }}>
-        <span style={{ ...MONO, fontSize: 28, fontWeight: 700, color: "#BEF264", lineHeight: 1 }}>
-          +{xpReward}
-        </span>
-        <span style={{ ...MONO, fontSize: 13, color: "rgba(190,242,100,0.7)" }}>XP</span>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <button
-          onClick={onComplete}
-          disabled={completing}
+      <div
+        style={{
+          height: 6,
+          background: "rgba(255,255,255,0.06)",
+          borderRadius: 999,
+          overflow: "hidden",
+        }}
+        role="progressbar"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <span
           style={{
-            height: 46,
-            padding: "0 24px",
-            borderRadius: 12,
-            border: "none",
-            background: completing ? "rgba(79,70,229,0.5)" : "#4F46E5",
-            color: "#fff",
-            fontSize: 15,
-            fontWeight: 600,
-            fontFamily: "inherit",
-            cursor: completing ? "not-allowed" : "pointer",
-            transition: "background 0.12s",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
+            display: "block",
+            height: "100%",
+            width: `${percent}%`,
+            background: "linear-gradient(90deg, #BEF264, #4F46E5)",
+            borderRadius: 999,
+            transition: "width 0.6s ease",
           }}
-        >
-          {completing ? (
-            <>
-              <span style={{
-                width: 14,
-                height: 14,
-                borderRadius: 999,
-                border: "2px solid rgba(255,255,255,0.3)",
-                borderTopColor: "#fff",
-                animation: "spin 0.7s linear infinite",
-                display: "inline-block",
-              }} />
-              Saving…
-            </>
-          ) : (
-            "Complete & Continue"
-          )}
-        </button>
-
-        <button
-          onClick={() => {}}
-          style={{
-            height: 46,
-            padding: "0 20px",
-            borderRadius: 12,
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "transparent",
-            color: "rgba(255,255,255,0.45)",
-            fontSize: 14,
-            fontFamily: "inherit",
-            cursor: "pointer",
-          }}
-        >
-          Or review this lesson
-        </button>
+        />
       </div>
     </div>
   )
 }
+
+function ArrowUpIcon() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="19" x2="12" y2="5" />
+      <polyline points="5 12 12 5 19 12" />
+    </svg>
+  )
+}
+
+/* ─── Styles ─────────────────────────────────────────── */
 
 const cardStyle: React.CSSProperties = {
   background: "#0B0B0F",
@@ -213,13 +247,16 @@ const cardStyle: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
   alignItems: "flex-start",
+  gap: 24,
 }
 
 const primaryButtonStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
   height: 46,
-  padding: "0 24px",
+  padding: "0 32px",
   borderRadius: 12,
   background: "#4F46E5",
   color: "#fff",
@@ -227,4 +264,5 @@ const primaryButtonStyle: React.CSSProperties = {
   fontWeight: 600,
   textDecoration: "none",
   fontFamily: "inherit",
+  boxShadow: "0 1px 0 rgba(255,255,255,0.08) inset, 0 8px 24px -8px rgba(79,70,229,0.5)",
 }

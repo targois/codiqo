@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_ROUTES = ["/login", "/register"];
-const PROTECTED_ROUTES = ["/for-you", "/onboarding", "/profile", "/lessons", "/track"];
+const PROTECTED_ROUTES = ["/for-you", "/onboarding", "/profile", "/lessons", "/track", "/challenge"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

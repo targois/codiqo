@@ -37,3 +37,14 @@ body {
 .font-jetbrains {
   font-family: var(--font-jetbrains, ui-monospace, monospace);
 }
+
+/* Shared spinner keyframe — inline spinners reference `animation: spin ...`. */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle skeleton breathing used by inline loading placeholders. */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}

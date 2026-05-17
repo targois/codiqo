@@ -195,73 +195,86 @@ export default function TrackPageContent({ data }: Props) {
                     const isActive = lesson.id === data.currentLessonId
                     const isCompleted = lesson.isCompleted
                     const isLocked = lesson.isLocked
-                    const isAvailable = !isLocked && !isActive
 
                     const rowStyle: React.CSSProperties = {
                       display: "flex",
                       alignItems: "center",
                       gap: 12,
-                      padding: "11px 14px",
+                      padding: "12px 14px",
                       borderRadius: 12,
                       textDecoration: "none",
                       fontSize: 14,
-                      color: isLocked ? "#9CA3AF" : isCompleted ? "#27272A" : "#0B0B0F",
-                      fontWeight: isActive ? 500 : 400,
-                      opacity: isLocked ? 0.5 : 1,
-                      background: isActive ? "rgba(79,70,229,0.06)" : "transparent",
-                      border: isActive ? "1px solid rgba(79,70,229,0.1)" : "1px solid transparent",
+                      color: isLocked ? "#9CA3AF" : isCompleted ? "#52525B" : "#0B0B0F",
+                      fontWeight: isActive ? 600 : isCompleted ? 400 : 500,
+                      opacity: isLocked ? 0.78 : 1,
+                      background: isActive
+                        ? "linear-gradient(140deg, rgba(79,70,229,0.10) 0%, rgba(79,70,229,0.02) 100%)"
+                        : "transparent",
+                      border: isActive
+                        ? "1px solid rgba(79,70,229,0.22)"
+                        : "1px solid transparent",
+                      boxShadow: isActive
+                        ? "0 0 0 4px rgba(79,70,229,0.04), 0 4px 14px -8px rgba(79,70,229,0.35)"
+                        : "none",
                       cursor: isLocked ? "default" : "pointer",
+                      transition: "background 0.12s, border-color 0.12s",
+                      textDecorationLine: isCompleted ? "line-through" : "none",
+                      textDecorationColor: isCompleted ? "rgba(11,11,15,0.18)" : undefined,
                     }
 
                     const statusIcon = isCompleted ? (
                       <span style={{
-                        width: 22,
-                        height: 22,
+                        width: 24,
+                        height: 24,
                         borderRadius: 999,
                         background: "#0B0B0F",
                         display: "grid",
                         placeItems: "center",
                         flexShrink: 0,
                       }}>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </span>
                     ) : isLocked ? (
                       <span style={{
-                        width: 22,
-                        height: 22,
+                        width: 24,
+                        height: 24,
                         borderRadius: 999,
-                        background: "rgba(11,11,15,0.05)",
+                        background: "#fff",
+                        border: "1px dashed rgba(11,11,15,0.18)",
                         display: "grid",
                         placeItems: "center",
                         flexShrink: 0,
                       }}>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(11,11,15,0.35)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="rgba(11,11,15,0.45)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="4" y="11" width="16" height="10" rx="2" ry="2" />
+                          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                         </svg>
                       </span>
                     ) : isActive ? (
                       <span style={{
-                        width: 22,
-                        height: 22,
+                        position: "relative",
+                        width: 24,
+                        height: 24,
                         borderRadius: 999,
                         background: "#4F46E5",
                         display: "grid",
                         placeItems: "center",
                         flexShrink: 0,
+                        boxShadow: "0 0 0 4px rgba(79,70,229,0.18)",
                       }}>
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polygon points="5 3 19 12 5 21 5 3" />
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill="white" stroke="white" strokeWidth="1" strokeLinejoin="round">
+                          <polygon points="6 4 20 12 6 20" />
                         </svg>
                       </span>
                     ) : (
                       <span style={{
-                        width: 22,
-                        height: 22,
+                        width: 24,
+                        height: 24,
                         borderRadius: 999,
-                        border: "1.5px solid rgba(11,11,15,0.12)",
+                        border: "1.5px solid rgba(11,11,15,0.14)",
+                        background: "#fff",
                         display: "block",
                         flexShrink: 0,
                       }} />
@@ -271,7 +284,7 @@ export default function TrackPageContent({ data }: Props) {
                       <span style={{
                         ...MONO,
                         fontSize: 11,
-                        color: "#9CA3AF",
+                        color: isLocked ? "#C8C8CE" : "#9CA3AF",
                         marginLeft: "auto",
                         whiteSpace: "nowrap",
                         flexShrink: 0,
@@ -282,47 +295,75 @@ export default function TrackPageContent({ data }: Props) {
 
                     const continueLabel = isActive && (
                       <span style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
                         ...MONO,
                         fontSize: 11,
                         color: "#4F46E5",
-                        fontWeight: 500,
+                        fontWeight: 600,
+                        background: "#fff",
+                        border: "1px solid rgba(79,70,229,0.25)",
+                        padding: "3px 8px",
+                        borderRadius: 999,
                         flexShrink: 0,
                       }}>
-                        → Continue
+                        <span style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 999,
+                          background: "#4F46E5",
+                          boxShadow: "0 0 0 3px rgba(79,70,229,0.2)",
+                        }} />
+                        Now
+                      </span>
+                    )
+
+                    const lockedLabel = isLocked && (
+                      <span style={{
+                        ...MONO,
+                        fontSize: 10,
+                        color: "#9CA3AF",
+                        background: "rgba(11,11,15,0.04)",
+                        padding: "2px 7px",
+                        borderRadius: 5,
+                        letterSpacing: "0.05em",
+                        flexShrink: 0,
+                      }}>
+                        LOCKED
                       </span>
                     )
 
                     const inner = (
                       <>
                         {statusIcon}
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{
+                          flex: 1,
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}>
                           {lesson.title}
                         </span>
                         {continueLabel}
+                        {lockedLabel}
                         {meta}
                       </>
                     )
 
                     if (isLocked) {
                       return (
-                        <div key={lesson.id} style={rowStyle}>
+                        <div key={lesson.id} style={rowStyle} title="Complete the previous lesson to unlock">
                           {inner}
                         </div>
                       )
                     }
 
-                    if (isActive || isCompleted || isAvailable) {
-                      return (
-                        <Link key={lesson.id} href={`/lessons/${lesson.id}`} style={rowStyle}>
-                          {inner}
-                        </Link>
-                      )
-                    }
-
                     return (
-                      <div key={lesson.id} style={rowStyle}>
+                      <Link key={lesson.id} href={`/lessons/${lesson.id}`} style={rowStyle}>
                         {inner}
-                      </div>
+                      </Link>
                     )
                   })}
                 </div>
