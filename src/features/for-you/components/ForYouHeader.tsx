@@ -1,4 +1,7 @@
+"use client";
+
 import type { ForYouOnboarding, ForYouUser } from "@/features/for-you/types";
+import { useBreakpoint } from "@/shared/lib/useBreakpoint";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
 
@@ -19,15 +22,19 @@ export default function ForYouHeader({ user, onboarding }: Props) {
   // not surfaced in the header copy yet.
   void onboarding;
 
+  const { isMobile } = useBreakpoint();
   const displayName = user.displayName ?? user.username;
 
   return (
     <section
       style={{
         display: "flex",
+        // Stack greeting + stat pills on mobile so neither has to share a
+        // 375px row with the other.
+        flexDirection: isMobile ? "column" : "row",
         justifyContent: "space-between",
-        alignItems: "flex-end",
-        gap: 24,
+        alignItems: isMobile ? "flex-start" : "flex-end",
+        gap: isMobile ? 18 : 24,
       }}
     >
       <div>
@@ -45,7 +52,9 @@ export default function ForYouHeader({ user, onboarding }: Props) {
         <h1
           style={{
             margin: 0,
-            fontSize: 38,
+            // Drop from 38px → 28px on mobile; still the strongest type on
+            // the page but no longer wraps awkwardly past 5 words.
+            fontSize: isMobile ? 28 : 38,
             fontWeight: 600,
             letterSpacing: "-0.03em",
             lineHeight: 1.05,
@@ -53,7 +62,7 @@ export default function ForYouHeader({ user, onboarding }: Props) {
         >
           {getGreeting()}, {displayName}.
         </h1>
-        <p style={{ marginTop: 8, marginBottom: 0, fontSize: 15, color: "#52525B", lineHeight: 1.5 }}>
+        <p style={{ marginTop: 8, marginBottom: 0, fontSize: isMobile ? 14 : 15, color: "#52525B", lineHeight: 1.5 }}>
           {user.streak > 0 ? (
             <>
               You&apos;re on a{" "}
@@ -66,24 +75,30 @@ export default function ForYouHeader({ user, onboarding }: Props) {
         </p>
       </div>
 
-      {/* Stat pills — monochrome icons with restrained accent gradients.
-          The Level pill was intentionally removed: level still lives on the
-          backend and shows up on the profile, but the dashboard reads
-          cleaner with just streak + today's XP. */}
-      <div style={{ display: "flex", gap: 10, flexShrink: 0 }}>
+      {/* Stat pills — on mobile they sit on their own row at full width so the
+          values stay readable instead of getting squeezed. */}
+      <div
+        style={{
+          display: "flex",
+          gap: 10,
+          flexShrink: 0,
+          width: isMobile ? "100%" : undefined,
+        }}
+      >
         <StatPill
           icon={<StreakIcon />}
           label="Streak"
           value={String(user.streak)}
           unit="days"
           accent="amber"
+          fullWidth={isMobile}
         />
         <StatPill
           icon={<XpIcon />}
-          label="XP today"
+          label="XP Total"
           value={String(user.xp)}
-          unit="/ 60"
           accent="lime"
+          fullWidth={isMobile}
         />
       </div>
     </section>
@@ -113,12 +128,15 @@ function StatPill({
   value,
   unit,
   accent,
+  fullWidth,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  unit: string;
+  // Optional — not every pill carries a denominator (e.g. "XP Total" alone).
+  unit?: string;
   accent: Accent;
+  fullWidth?: boolean;
 }) {
   const a = accentStyles[accent];
   return (
@@ -132,7 +150,8 @@ function StatPill({
         background: "#fff",
         border: "1px solid rgba(11,11,15,0.06)",
         borderRadius: 14,
-        minWidth: 156,
+        minWidth: fullWidth ? 0 : 156,
+        flex: fullWidth ? 1 : "0 0 auto",
         boxShadow:
           "0 1px 0 rgba(255,255,255,0.6) inset, 0 1px 2px rgba(11,11,15,0.04)",
         overflow: "hidden",
@@ -178,7 +197,9 @@ function StatPill({
           >
             {value}
           </span>
-          <span style={{ ...MONO, fontSize: 11, color: "#9CA3AF" }}>{unit}</span>
+          {unit && (
+            <span style={{ ...MONO, fontSize: 11, color: "#9CA3AF" }}>{unit}</span>
+          )}
         </div>
       </div>
     </div>
@@ -226,4 +247,3 @@ function XpIcon() {
     </svg>
   );
 }
-

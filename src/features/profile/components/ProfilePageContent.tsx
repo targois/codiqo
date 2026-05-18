@@ -7,6 +7,11 @@ import { showSuccessToast } from "@/shared/ui/toast";
 import ForYouSidebar, { LANG_META } from "@/features/for-you/components/ForYouSidebar";
 import type { ProfileData } from "@/features/profile/types";
 import type { ForYouUser } from "@/features/for-you/types";
+import CompetencyMap from "@/features/adaptive-learning/components/CompetencyMap";
+import BadgeGrid from "@/features/badges/components/BadgeGrid";
+import RecommendationsList from "@/features/recommendations/components/RecommendationsList";
+import ReviewQueue from "@/features/reviews/components/ReviewQueue";
+import FriendsPanel from "@/features/friends/components/FriendsPanel";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
 
@@ -219,6 +224,23 @@ export default function ProfilePageContent({ profile }: Props) {
               />
               <InfoRow label="Username" value={`@${profile.username}`} mono />
             </div>
+          </div>
+
+          {/* Competency & Achievements — adaptive learning surfaces */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 4 }}>
+            <div>
+              <div style={{ ...MONO, fontSize: 11, color: "#9CA3AF", letterSpacing: "0.08em", marginBottom: 6 }}>
+                COMPETENCY & ACHIEVEMENTS
+              </div>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: "-0.015em" }}>
+                Where you stand
+              </h2>
+            </div>
+            <CompetencyMap />
+            <ReviewQueue hideWhenEmpty />
+            <RecommendationsList hideWhenEmpty title="SUGGESTED NEXT" />
+            <BadgeGrid />
+            <FriendsPanel />
           </div>
 
           {/* Logout */}

@@ -48,3 +48,35 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
 }
+
+/* Mobile drawer slide-in (used by MobileSidebar). */
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Safe-area helpers — read iOS notch / home-bar insets where the device
+   provides them, fall back to zero on every other browser. Components
+   compose these into padding so sticky bars and drawers stay clear of
+   physical edges without hardcoding device-specific paddings. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* WCAG-comfortable minimum tap target — used as the floor for buttons /
+     nav items / interactive cards on touch surfaces. */
+  --tap-target: 44px;
+}
+
+/* Lock body scroll when a mobile drawer / sheet is open. Toggled via the
+   `data-scroll-locked="true"` attribute set by the drawer component. */
+html[data-scroll-locked="true"],
+body[data-scroll-locked="true"] {
+  overflow: hidden;
+  touch-action: none;
+}

@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import type { LessonDifficulty, RecommendedLesson } from "@/features/for-you/types";
+import { useBreakpoint } from "@/shared/lib/useBreakpoint";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
 
@@ -8,18 +11,22 @@ interface Props {
 }
 
 export default function RecommendedLessonCard({ lesson }: Props) {
+  const { isMobile } = useBreakpoint();
+
   return (
     <section
       style={{
         display: "grid",
-        gridTemplateColumns: "1.1fr 0.9fr",
+        // Code window moves below the content on mobile so the title +
+        // resume CTA stay above the fold on small screens.
+        gridTemplateColumns: isMobile ? "1fr" : "1.1fr 0.9fr",
         background: "#0B0B0F",
         backgroundImage:
           "radial-gradient(900px 500px at 120% 110%, rgba(79,70,229,0.55), transparent 60%), radial-gradient(700px 400px at -10% -10%, rgba(190,242,100,0.10), transparent 60%)",
         color: "#fff",
-        borderRadius: 24,
-        padding: 32,
-        gap: 24,
+        borderRadius: isMobile ? 18 : 24,
+        padding: isMobile ? 22 : 32,
+        gap: isMobile ? 18 : 24,
         position: "relative",
         overflow: "hidden",
       }}
@@ -50,18 +57,45 @@ export default function RecommendedLessonCard({ lesson }: Props) {
           CONTINUE WHERE YOU LEFT OFF
         </div>
 
-        <h2 style={{ margin: 0, fontSize: 38, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1.05 }}>
+        <h2
+          style={{
+            margin: 0,
+            // Type scales: ~28px / 36px / 38px from mobile up to desktop. Hero
+            // anchor still reads big enough to dominate the page.
+            fontSize: isMobile ? 28 : 38,
+            fontWeight: 600,
+            letterSpacing: "-0.03em",
+            lineHeight: 1.05,
+          }}
+        >
           {lesson.title}
         </h2>
-        <p style={{ margin: 0, fontSize: 15, color: "rgba(255,255,255,0.65)", maxWidth: 440, lineHeight: 1.55 }}>
+        <p
+          style={{
+            margin: 0,
+            fontSize: isMobile ? 14 : 15,
+            color: "rgba(255,255,255,0.65)",
+            maxWidth: 440,
+            lineHeight: 1.55,
+          }}
+        >
           {lesson.description}
         </p>
 
         {/* Progress */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            marginTop: 4,
+            flexWrap: "wrap",
+          }}
+        >
           <div
             style={{
               flex: 1,
+              minWidth: 140,
               height: 6,
               background: "rgba(255,255,255,0.08)",
               borderRadius: 999,
@@ -84,7 +118,7 @@ export default function RecommendedLessonCard({ lesson }: Props) {
           </span>
         </div>
 
-        {/* Meta pills */}
+        {/* Meta pills — always wrap; on mobile they often line-break, which is fine. */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <MetaPill>
             <ClockIcon /> {lesson.estimatedMinutes} min left
@@ -95,12 +129,20 @@ export default function RecommendedLessonCard({ lesson }: Props) {
           <DifficultyPill difficulty={lesson.difficulty} />
         </div>
 
-        {/* Actions */}
-        <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+        {/* Actions — stack vertically on mobile so each CTA gets its full
+            tap-target width. Primary on top. */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: isMobile ? "column" : "row",
+            gap: 10,
+            marginTop: 8,
+          }}
+        >
           <Link
             href={`/lessons/${lesson.id}`}
             style={{
-              height: 46,
+              minHeight: "var(--tap-target)",
               padding: "0 22px",
               border: "none",
               borderRadius: 12,
@@ -112,6 +154,7 @@ export default function RecommendedLessonCard({ lesson }: Props) {
               cursor: "pointer",
               display: "inline-flex",
               alignItems: "center",
+              justifyContent: isMobile ? "center" : "flex-start",
               gap: 10,
               textDecoration: "none",
               boxShadow:
@@ -123,7 +166,7 @@ export default function RecommendedLessonCard({ lesson }: Props) {
           <Link
             href="/track/python"
             style={{
-              height: 46,
+              minHeight: "var(--tap-target)",
               padding: "0 18px",
               border: "1px solid rgba(255,255,255,0.16)",
               borderRadius: 12,
@@ -134,6 +177,7 @@ export default function RecommendedLessonCard({ lesson }: Props) {
               cursor: "pointer",
               display: "inline-flex",
               alignItems: "center",
+              justifyContent: isMobile ? "center" : "flex-start",
               textDecoration: "none",
             }}
           >
@@ -142,7 +186,8 @@ export default function RecommendedLessonCard({ lesson }: Props) {
         </div>
       </div>
 
-      {/* Right — code window + deco ring */}
+      {/* Right — code window + deco ring. On mobile it sits below the content;
+          we shrink the decorative ring so it doesn't overflow the smaller card. */}
       <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div
           style={{
@@ -174,7 +219,8 @@ export default function RecommendedLessonCard({ lesson }: Props) {
               hello.py
             </span>
           </div>
-          {/* Python snippet */}
+          {/* Python snippet — overflow-x:auto so long lines don't stretch the
+              card on phones; the chrome bar still looks intact. */}
           <pre
             style={{
               margin: 0,
@@ -184,6 +230,7 @@ export default function RecommendedLessonCard({ lesson }: Props) {
               lineHeight: 1.6,
               color: "rgba(255,255,255,0.85)",
               whiteSpace: "pre",
+              overflowX: "auto",
             }}
           >
             <span style={{ color: "rgba(255,255,255,0.35)" }}># ✦ Your first program</span>{"\n"}
@@ -195,19 +242,21 @@ export default function RecommendedLessonCard({ lesson }: Props) {
             <span style={{ color: "#BEF264" }}>print</span>{"("}<span style={{ color: "#FBBF24" }}>&quot;Age:&quot;</span>{", "}<span style={{ color: "#A5B4FC" }}>age</span>{")"}
           </pre>
         </div>
-        {/* Decorative ring */}
-        <div
-          style={{
-            position: "absolute",
-            width: 260,
-            height: 260,
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: 999,
-            top: -40,
-            right: -60,
-            zIndex: 1,
-          }}
-        />
+        {/* Decorative ring — hidden on mobile (would clip past the card edge). */}
+        {!isMobile && (
+          <div
+            style={{
+              position: "absolute",
+              width: 260,
+              height: 260,
+              border: "1px solid rgba(255,255,255,0.08)",
+              borderRadius: 999,
+              top: -40,
+              right: -60,
+              zIndex: 1,
+            }}
+          />
+        )}
       </div>
     </section>
   );

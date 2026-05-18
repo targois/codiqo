@@ -6,7 +6,7 @@
 import type { UserLearningLevel } from "@/features/onboarding/types"
 
 const KEY = "codiqo:python:user-level"
-const VALID: UserLearningLevel[] = ["BEGINNER", "BASIC", "INTERMEDIATE"]
+const VALID: UserLearningLevel[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"]
 
 function isBrowser(): boolean {
   return typeof window !== "undefined"
@@ -19,12 +19,21 @@ function isValidLevel(value: string | null): value is UserLearningLevel {
 export function getUserLevel(): UserLearningLevel | null {
   if (!isBrowser()) return null
   const raw = window.localStorage.getItem(KEY)
+  // Legacy BASIC values (pre-enum-cleanup) silently migrate to BEGINNER per
+  // the backend contract — keeps existing users from getting stuck on read.
+  if (raw === "BASIC") {
+    window.localStorage.setItem(KEY, "BEGINNER")
+    return "BEGINNER"
+  }
   return isValidLevel(raw) ? raw : null
 }
 
-export function setUserLevel(level: UserLearningLevel): void {
+export function setUserLevel(level: UserLearningLevel | "BASIC"): void {
   if (!isBrowser()) return
-  window.localStorage.setItem(KEY, level)
+  // Defensive: if the backend still emits the legacy BASIC enum value we
+  // migrate it on the wire so the rest of the app never sees it.
+  const normalized: UserLearningLevel = level === "BASIC" ? "BEGINNER" : level
+  window.localStorage.setItem(KEY, normalized)
 }
 
 export function clearUserLevel(): void {

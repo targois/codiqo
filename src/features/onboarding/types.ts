@@ -6,8 +6,8 @@ export type ProgrammingLanguage =
 
 export type UserLearningLevel =
   | "BEGINNER"
-  | "BASIC"
-  | "INTERMEDIATE";
+  | "INTERMEDIATE"
+  | "ADVANCED";
 
 export type LearningGoal =
   | "CAREER"

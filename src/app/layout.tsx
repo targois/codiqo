@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
+import QueryProvider from "@/shared/query/QueryProvider";
+import NotificationOrchestrator from "@/features/notifications/components/NotificationOrchestrator";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,8 +37,11 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-surface text-ink">
-        {children}
-        <Toaster richColors position="top-right" />
+        <QueryProvider>
+          {children}
+          <NotificationOrchestrator />
+          <Toaster richColors position="top-right" />
+        </QueryProvider>
       </body>
     </html>
   );

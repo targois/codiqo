@@ -30,8 +30,8 @@ export const levelStep: OnboardingStep<UserLearningLevel> = {
   title: "What is your current level?",
   options: [
     { label: "I am a complete beginner", value: "BEGINNER" },
-    { label: "I know the basics", value: "BASIC" },
     { label: "I have some experience", value: "INTERMEDIATE" },
+    { label: "I'm comfortable with the language", value: "ADVANCED" },
   ],
 };
 

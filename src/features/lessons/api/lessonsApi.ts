@@ -11,6 +11,7 @@ import {
 } from "@/content/python/loader"
 import { lessonExists } from "@/content/python/lesson-registry"
 import { isLessonCompleted, markLessonCompleted } from "@/shared/lib/progress"
+import { emitProgressionEvent } from "@/shared/lib/progressionEvents"
 
 // Lesson content is owned by the frontend (`@/content/python/*`). The backend
 // is only consulted to record completion and award XP; if it isn't available
@@ -53,6 +54,11 @@ export async function completeLesson(lessonId: string): Promise<LessonCompleteRe
     const { data } = await apiClient.post<BackendLessonCompleteDTO>(
       `/lessons/${lessonId}/complete`,
     )
+    if (!wasAlreadyCompleted) {
+      // Fan out: badges/mastery/recs/reviews all need to refresh now that
+      // the server has recorded the completion.
+      emitProgressionEvent("lesson-completed")
+    }
     return mapCompletion(data, wasAlreadyCompleted)
   } catch (err) {
     // Backend may not yet support this lesson id (curriculum is now

@@ -13,6 +13,7 @@ import {
 } from "@/features/challenges/validators"
 import { markChallengeCompleted } from "@/shared/lib/challengeProgress"
 import { useChallengeCompletion } from "@/shared/lib/useChallengeCompletion"
+import { emitProgressionEvent } from "@/shared/lib/progressionEvents"
 import type { DailyChallenge } from "@/content/daily-challenges/types"
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" }
@@ -65,6 +66,9 @@ export default function ChallengePageContent({ challenge }: Props) {
             new StorageEvent("storage", { key: "codiqo:python:completed-challenges" }),
           )
         }
+        // Tell the NotificationOrchestrator a progression event happened so
+        // badges/mastery/recs/reviews refetch in the background.
+        emitProgressionEvent("challenge-completed")
       }
       setIsChecking(false)
     }, 220)
