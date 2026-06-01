@@ -11,10 +11,12 @@ import type {
 import { completeLesson } from "@/features/lessons/api/lessonsApi"
 import LessonSidebar from "@/features/lessons/components/LessonSidebar"
 import LessonTopBar from "@/features/lessons/components/LessonTopBar"
+import LessonMobileNav from "@/features/lessons/components/LessonMobileNav"
 import LessonHero from "@/features/lessons/components/LessonHero"
 import LessonBlockRenderer from "@/features/lessons/components/LessonBlockRenderer"
 import QuizBlock from "@/features/lessons/components/blocks/QuizBlock"
 import LessonCompletion from "@/features/lessons/components/LessonCompletion"
+import { useBreakpoint } from "@/shared/lib/useBreakpoint"
 
 interface Props {
   data: LessonPageData
@@ -22,6 +24,7 @@ interface Props {
 
 export default function LessonPageContent({ data }: Props) {
   const router = useRouter()
+  const { isMobile, isMobileOrTablet } = useBreakpoint()
   const lesson = data?.lesson
   const blocks: LessonBlock[] = lesson?.blocks ?? []
   const hasQuiz = blocks.some((b) => b.type === "quiz")
@@ -105,36 +108,62 @@ export default function LessonPageContent({ data }: Props) {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "280px 1fr",
-        height: "100vh",
-        overflow: "hidden",
+        // `minmax(0, 1fr)` so the main column can shrink below min-content
+        // (CodeBlock + lesson hero would otherwise push it past viewport).
+        // On mobile/tablet the sidebar collapses to the drawer and the grid
+        // becomes single-column; height becomes natural so the sticky mobile
+        // top bar coexists with the document scroll instead of nesting
+        // inside an overflow-scrolling container.
+        gridTemplateColumns: isMobileOrTablet
+          ? "minmax(0, 1fr)"
+          : "280px minmax(0, 1fr)",
+        height: isMobileOrTablet ? "auto" : "100vh",
+        minHeight: isMobileOrTablet ? "100vh" : undefined,
+        overflow: isMobileOrTablet ? "visible" : "hidden",
         background: "#FAFAF7",
         color: "#0B0B0F",
       }}
     >
       <LessonSidebar data={data} />
+      <LessonMobileNav data={data} lesson={lesson} />
 
       <main
         style={{
           display: "flex",
           flexDirection: "column",
           minHeight: 0,
-          overflow: "hidden",
+          minWidth: 0,
+          maxWidth: "100%",
+          overflow: isMobileOrTablet ? "visible" : "hidden",
         }}
       >
-        <LessonTopBar lesson={lesson} />
+        {/* Desktop top bar (back link + lesson title + reward). Hidden on
+            mobile/tablet — LessonMobileNav already shows back + title + XP. */}
+        {!isMobileOrTablet && <LessonTopBar lesson={lesson} />}
 
-        {/* Scroll outer */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+        {/* Scroll outer — only an overflow container on desktop where the
+            sidebar's fixed 100vh forces inner scroll; on mobile the page
+            scrolls naturally. */}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: isMobileOrTablet ? "visible" : "auto",
+          }}
+        >
           {/* Scroll inner */}
           <div
             style={{
               maxWidth: 760,
               margin: "0 auto",
-              padding: "32px 32px 64px",
+              padding: isMobile
+                ? "20px 16px 48px"
+                : isMobileOrTablet
+                ? "28px 24px 56px"
+                : "32px 32px 64px",
               display: "flex",
               flexDirection: "column",
-              gap: 20,
+              gap: isMobile ? 16 : 20,
             }}
           >
             <LessonHero lesson={lesson} module={data.module} moduleOrder={moduleOrder} />

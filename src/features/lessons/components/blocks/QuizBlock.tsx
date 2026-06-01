@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import type { QuizBlock as QuizBlockType } from "@/features/lessons/types"
+import { useBreakpoint } from "@/shared/lib/useBreakpoint"
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" }
 
@@ -13,6 +14,7 @@ interface Props {
 export default function QuizBlock({ block, onPass }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const { isMobile } = useBreakpoint()
 
   const isCorrect = submitted && selected === block.correctId
   const isWrong = submitted && selected !== block.correctId
@@ -35,7 +37,9 @@ export default function QuizBlock({ block, onPass }: Props) {
       display: "flex",
       alignItems: "flex-start",
       gap: 10,
-      padding: "13px 16px",
+      // Larger tap target on mobile (>= 44px row height).
+      padding: isMobile ? "14px 16px" : "13px 16px",
+      minHeight: isMobile ? "var(--tap-target)" : undefined,
       borderRadius: 12,
       cursor: submitted ? "default" : "pointer",
       textAlign: "left",
@@ -68,10 +72,10 @@ export default function QuizBlock({ block, onPass }: Props) {
       background: "#fff",
       border: "1px solid rgba(11,11,15,0.07)",
       borderRadius: 16,
-      padding: "26px 28px",
+      padding: isMobile ? "20px 18px" : "26px 28px",
       display: "flex",
       flexDirection: "column",
-      gap: 18,
+      gap: isMobile ? 14 : 18,
     }}>
       {/* Header */}
       <div>
@@ -100,10 +104,11 @@ export default function QuizBlock({ block, onPass }: Props) {
         </pre>
       )}
 
-      {/* Options grid */}
+      {/* Options grid — single column on mobile so each option gets full
+          width and a comfortable tap target. */}
       <div style={{
         display: "grid",
-        gridTemplateColumns: "1fr 1fr",
+        gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1fr) minmax(0, 1fr)",
         gap: 10,
       }}>
         {block.options.map((option) => (
@@ -151,14 +156,16 @@ export default function QuizBlock({ block, onPass }: Props) {
         </div>
       )}
 
-      {/* Action button */}
+      {/* Action button — full-width on mobile so the tap target spans the
+          card (44px+ guaranteed via min-height var). */}
       {!submitted && (
         <button
           onClick={handleSubmit}
           disabled={!selected}
           style={{
-            alignSelf: "flex-start",
-            height: 42,
+            alignSelf: isMobile ? "stretch" : "flex-start",
+            minHeight: isMobile ? "var(--tap-target)" : 42,
+            height: isMobile ? undefined : 42,
             padding: "0 22px",
             borderRadius: 12,
             border: "none",
@@ -179,8 +186,9 @@ export default function QuizBlock({ block, onPass }: Props) {
         <button
           onClick={handleTryAgain}
           style={{
-            alignSelf: "flex-start",
-            height: 42,
+            alignSelf: isMobile ? "stretch" : "flex-start",
+            minHeight: isMobile ? "var(--tap-target)" : 42,
+            height: isMobile ? undefined : 42,
             padding: "0 22px",
             borderRadius: 12,
             border: "1px solid rgba(11,11,15,0.12)",

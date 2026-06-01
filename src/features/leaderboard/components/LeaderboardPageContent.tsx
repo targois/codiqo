@@ -1,6 +1,7 @@
 "use client";
 
 import { useLeaderboard } from "@/features/leaderboard/hooks/useLeaderboard";
+import { useBreakpoint } from "@/shared/lib/useBreakpoint";
 import LeaderboardRow from "@/features/leaderboard/components/LeaderboardRow";
 import LeagueEmblem from "@/features/leaderboard/components/LeagueEmblem";
 import {
@@ -14,14 +15,19 @@ const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
 
 export default function LeaderboardPageContent() {
   const { data, isLoading, isError } = useLeaderboard();
+  const { isMobile, isMobileOrTablet } = useBreakpoint();
 
   return (
     <div
       style={{
-        padding: "32px 40px 64px",
+        padding: isMobile
+          ? "20px 16px 48px"
+          : isMobileOrTablet
+          ? "28px 24px 56px"
+          : "32px 40px 64px",
         display: "flex",
         flexDirection: "column",
-        gap: 22,
+        gap: isMobile ? 16 : 22,
         maxWidth: 820,
         margin: "0 auto",
         width: "100%",
@@ -39,7 +45,14 @@ export default function LeaderboardPageContent() {
         >
           LEADERBOARD
         </div>
-        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>
+        <h1
+          style={{
+            margin: 0,
+            fontSize: isMobile ? 24 : 28,
+            fontWeight: 600,
+            letterSpacing: "-0.02em",
+          }}
+        >
           This week&apos;s rankings
         </h1>
       </div>
@@ -50,15 +63,17 @@ export default function LeaderboardPageContent() {
           Couldn&apos;t load the leaderboard right now.
         </p>
       )}
-      {data && <LeaderboardBody data={data} />}
+      {data && <LeaderboardBody data={data} isMobile={isMobile} />}
     </div>
   );
 }
 
 function LeaderboardBody({
   data,
+  isMobile,
 }: {
   data: ReturnType<typeof useLeaderboard>["data"] & object;
+  isMobile: boolean;
 }) {
   if (!data) return null;
   const meta = LEAGUE_META[data.league];
@@ -68,54 +83,64 @@ function LeaderboardBody({
 
   return (
     <>
-      {/* League header — emblem + cinematic gradient surface */}
+      {/* League header — on mobile the rank block drops below the emblem +
+          league name so each piece gets its own row instead of fighting for
+          horizontal space. */}
       <section
         style={{
           background: "#0B0B0F",
           backgroundImage:
             "radial-gradient(900px 500px at 110% 110%, rgba(79,70,229,0.4), transparent 60%), radial-gradient(700px 400px at -10% -10%, rgba(190,242,100,0.10), transparent 60%)",
-          borderRadius: 24,
-          padding: "28px 32px",
+          borderRadius: isMobile ? 20 : 24,
+          padding: isMobile ? "22px 22px" : "28px 32px",
           color: "#fff",
           display: "flex",
-          alignItems: "center",
-          gap: 22,
+          flexDirection: isMobile ? "column" : "row",
+          alignItems: isMobile ? "flex-start" : "center",
+          gap: isMobile ? 18 : 22,
         }}
       >
-        <LeagueEmblem league={data.league} size={84} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              ...MONO,
-              fontSize: 11,
-              color: "rgba(255,255,255,0.55)",
-              letterSpacing: "0.08em",
-            }}
-          >
-            CURRENT LEAGUE
-          </div>
-          <div
-            style={{
-              fontSize: 28,
-              fontWeight: 600,
-              letterSpacing: "-0.025em",
-              marginTop: 4,
-            }}
-          >
-            {meta.label}
-          </div>
-          <div style={{ ...MONO, fontSize: 12, color: "rgba(255,255,255,0.55)", marginTop: 6 }}>
-            {meta.minXp.toLocaleString()}
-            {meta.maxXp ? `–${meta.maxXp.toLocaleString()}` : "+"} XP
+        <div style={{ display: "flex", alignItems: "center", gap: 18, minWidth: 0 }}>
+          <LeagueEmblem league={data.league} size={isMobile ? 64 : 84} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                ...MONO,
+                fontSize: 11,
+                color: "rgba(255,255,255,0.55)",
+                letterSpacing: "0.08em",
+              }}
+            >
+              CURRENT LEAGUE
+            </div>
+            <div
+              style={{
+                fontSize: isMobile ? 22 : 28,
+                fontWeight: 600,
+                letterSpacing: "-0.025em",
+                marginTop: 4,
+              }}
+            >
+              {meta.label}
+            </div>
+            <div style={{ ...MONO, fontSize: 12, color: "rgba(255,255,255,0.55)", marginTop: 6 }}>
+              {meta.minXp.toLocaleString()}
+              {meta.maxXp ? `–${meta.maxXp.toLocaleString()}` : "+"} XP
+            </div>
           </div>
         </div>
 
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 4,
+            flexDirection: isMobile ? "row" : "column",
+            alignItems: isMobile ? "baseline" : "flex-end",
+            justifyContent: isMobile ? "space-between" : "flex-start",
+            gap: isMobile ? 12 : 4,
+            width: isMobile ? "100%" : undefined,
+            paddingTop: isMobile ? 6 : 0,
+            borderTop: isMobile ? "1px solid rgba(255,255,255,0.08)" : undefined,
+            marginLeft: isMobile ? 0 : "auto",
           }}
         >
           <div
@@ -128,19 +153,21 @@ function LeaderboardBody({
           >
             YOUR RANK
           </div>
-          <div
-            style={{
-              fontSize: 36,
-              fontWeight: 600,
-              color: "#BEF264",
-              letterSpacing: "-0.03em",
-              lineHeight: 1,
-            }}
-          >
-            #{data.rank}
-          </div>
-          <div style={{ ...MONO, fontSize: 11, color: "rgba(255,255,255,0.5)" }}>
-            of {total}
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            <div
+              style={{
+                fontSize: isMobile ? 30 : 36,
+                fontWeight: 600,
+                color: "#BEF264",
+                letterSpacing: "-0.03em",
+                lineHeight: 1,
+              }}
+            >
+              #{data.rank}
+            </div>
+            <div style={{ ...MONO, fontSize: 11, color: "rgba(255,255,255,0.5)" }}>
+              of {total}
+            </div>
           </div>
         </div>
       </section>

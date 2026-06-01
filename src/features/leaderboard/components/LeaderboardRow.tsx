@@ -3,6 +3,7 @@
 import { Flame } from "lucide-react";
 import type { LeaderboardUser } from "@/features/leaderboard/types";
 import Avatar from "@/features/friends/components/Avatar";
+import { useBreakpoint } from "@/shared/lib/useBreakpoint";
 import type { RowZone } from "@/features/leaderboard/utils/leagueMeta";
 
 const MONO = { fontFamily: "var(--font-jetbrains, ui-monospace, monospace)" };
@@ -29,16 +30,19 @@ const ZONE_STYLE: Record<RowZone, { border: string; chip: { bg: string; fg: stri
 
 export default function LeaderboardRow({ user, zone }: Props) {
   const style = ZONE_STYLE[zone];
+  const { isMobile } = useBreakpoint();
   const name = user.displayName ?? user.username;
 
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "44px 1fr auto",
-        gap: 14,
+        // Narrower rank column + tighter gaps on mobile keeps the row from
+        // wrapping at 375px while every cell stays touch-comfortable.
+        gridTemplateColumns: isMobile ? "32px 1fr auto" : "44px 1fr auto",
+        gap: isMobile ? 10 : 14,
         alignItems: "center",
-        padding: "12px 16px",
+        padding: isMobile ? "10px 12px" : "12px 16px",
         background: user.isMe ? "#0B0B0F" : "#fff",
         color: user.isMe ? "#fff" : "#0B0B0F",
         border: `1px solid ${user.isMe ? "rgba(255,255,255,0.1)" : style.border}`,
@@ -48,7 +52,7 @@ export default function LeaderboardRow({ user, zone }: Props) {
       <div
         style={{
           ...MONO,
-          fontSize: 16,
+          fontSize: isMobile ? 14 : 16,
           fontWeight: 600,
           color: user.isMe ? "#BEF264" : "#9CA3AF",
           textAlign: "center",
@@ -58,12 +62,12 @@ export default function LeaderboardRow({ user, zone }: Props) {
         {user.rank}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 10 : 12, minWidth: 0 }}>
         <Avatar
           username={user.username}
           displayName={user.displayName}
           avatarUrl={user.avatarUrl}
-          size={36}
+          size={isMobile ? 32 : 36}
         />
         <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
           <div
@@ -122,28 +126,40 @@ export default function LeaderboardRow({ user, zone }: Props) {
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 14, flexShrink: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: isMobile ? 10 : 14,
+          flexShrink: 0,
+        }}
+      >
+        {/* Streak chip hides on mobile — the level chip in the username row
+            still carries that signal, and we need the horizontal space for
+            the XP value. */}
+        {!isMobile && (
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              ...MONO,
+              fontSize: 12,
+              color: user.isMe
+                ? "rgba(255,255,255,0.7)"
+                : user.streak > 0
+                  ? "#DC2626"
+                  : "#9CA3AF",
+            }}
+          >
+            <Flame size={12} strokeWidth={2} />
+            {user.streak}
+          </span>
+        )}
         <span
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 4,
             ...MONO,
-            fontSize: 12,
-            color: user.isMe
-              ? "rgba(255,255,255,0.7)"
-              : user.streak > 0
-                ? "#DC2626"
-                : "#9CA3AF",
-          }}
-        >
-          <Flame size={12} strokeWidth={2} />
-          {user.streak}
-        </span>
-        <span
-          style={{
-            ...MONO,
-            fontSize: 14,
+            fontSize: isMobile ? 13 : 14,
             fontWeight: 600,
             color: user.isMe ? "#BEF264" : "#0B0B0F",
           }}

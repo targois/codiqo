@@ -17,9 +17,12 @@ export default function RecommendedLessonCard({ lesson }: Props) {
     <section
       style={{
         display: "grid",
-        // Code window moves below the content on mobile so the title +
-        // resume CTA stay above the fold on small screens.
-        gridTemplateColumns: isMobile ? "1fr" : "1.1fr 0.9fr",
+        // `minmax(0, …)` so the right-column code window can SHRINK below
+        // the longest pre-formatted line; without this the hero card itself
+        // expands past the viewport on phones.
+        gridTemplateColumns: isMobile
+          ? "minmax(0, 1fr)"
+          : "minmax(0, 1.1fr) minmax(0, 0.9fr)",
         background: "#0B0B0F",
         backgroundImage:
           "radial-gradient(900px 500px at 120% 110%, rgba(79,70,229,0.55), transparent 60%), radial-gradient(700px 400px at -10% -10%, rgba(190,242,100,0.10), transparent 60%)",
@@ -187,8 +190,18 @@ export default function RecommendedLessonCard({ lesson }: Props) {
       </div>
 
       {/* Right — code window + deco ring. On mobile it sits below the content;
-          we shrink the decorative ring so it doesn't overflow the smaller card. */}
-      <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          we shrink the decorative ring so it doesn't overflow the smaller card.
+          `minWidth: 0` is required so the inner `<pre>` (whitespace: pre)
+          doesn't expand this flex item past its grid track. */}
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minWidth: 0,
+        }}
+      >
         <div
           style={{
             position: "relative",

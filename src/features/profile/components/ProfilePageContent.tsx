@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { logout } from "@/features/profile/api/profileApi";
 import { removeToken } from "@/shared/lib/token";
 import { showSuccessToast } from "@/shared/ui/toast";
+import { useBreakpoint } from "@/shared/lib/useBreakpoint";
 import ForYouSidebar, { LANG_META } from "@/features/for-you/components/ForYouSidebar";
+import MobileNav from "@/features/for-you/components/MobileNav";
 import type { ProfileData } from "@/features/profile/types";
 import type { ForYouUser } from "@/features/for-you/types";
 import CompetencyMap from "@/features/adaptive-learning/components/CompetencyMap";
@@ -21,6 +23,7 @@ interface Props {
 
 export default function ProfilePageContent({ profile }: Props) {
   const router = useRouter();
+  const { isMobile, isMobileOrTablet } = useBreakpoint();
   const displayName = profile.displayName ?? profile.username;
   const avatarLetter = displayName.charAt(0).toUpperCase();
 
@@ -56,25 +59,45 @@ export default function ProfilePageContent({ profile }: Props) {
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "260px 1fr",
-        height: "100vh",
-        overflow: "hidden",
+        // Below desktop: sidebar collapses into the MobileNav drawer so the
+        // main column fills the viewport. Height becomes natural (not fixed
+        // 100vh) on mobile so the sticky top bar coexists with normal page
+        // scroll instead of nesting inside an overflow-scrolling container.
+        // `minmax(0, 1fr)` (not `1fr`) prevents min-content children from
+        // expanding the column past the viewport.
+        gridTemplateColumns: isMobileOrTablet
+          ? "minmax(0, 1fr)"
+          : "260px minmax(0, 1fr)",
+        height: isMobileOrTablet ? "auto" : "100vh",
+        minHeight: isMobileOrTablet ? "100vh" : undefined,
+        overflow: isMobileOrTablet ? "visible" : "hidden",
         background: "#FAFAF7",
         color: "#0B0B0F",
       }}
     >
       <ForYouSidebar user={sidebarUser} tracks={[]} activePage="profile" />
+      <MobileNav user={sidebarUser} tracks={[]} activePage="profile" />
 
       <main
         style={{
           display: "flex",
           flexDirection: "column",
           minHeight: 0,
-          overflowY: "auto",
-          padding: "40px 48px",
+          minWidth: 0,
+          maxWidth: "100%",
+          overflowY: isMobileOrTablet ? "visible" : "auto",
+          padding: isMobile ? "20px 16px 32px" : isMobileOrTablet ? "28px 24px 36px" : "40px 48px",
         }}
       >
-        <div style={{ maxWidth: 760, width: "100%", display: "flex", flexDirection: "column", gap: 24 }}>
+        <div
+          style={{
+            maxWidth: 760,
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: isMobile ? 18 : 24,
+          }}
+        >
 
           {/* Page title */}
           <div>
@@ -86,32 +109,33 @@ export default function ProfilePageContent({ profile }: Props) {
             </h1>
           </div>
 
-          {/* Hero card */}
+          {/* Hero card — stacks vertically on mobile, avatar shrinks slightly. */}
           <div
             style={{
               background: "#0B0B0F",
               backgroundImage:
                 "radial-gradient(900px 500px at 120% 110%, rgba(79,70,229,0.55), transparent 60%), radial-gradient(700px 400px at -10% -10%, rgba(190,242,100,0.10), transparent 60%)",
-              borderRadius: 24,
-              padding: "32px 36px",
+              borderRadius: isMobile ? 20 : 24,
+              padding: isMobile ? "24px 22px" : "32px 36px",
               color: "#fff",
               display: "flex",
-              alignItems: "center",
-              gap: 24,
+              flexDirection: isMobile ? "column" : "row",
+              alignItems: isMobile ? "flex-start" : "center",
+              gap: isMobile ? 16 : 24,
             }}
           >
             {/* Avatar */}
             <span
               style={{
-                width: 64,
-                height: 64,
+                width: isMobile ? 56 : 64,
+                height: isMobile ? 56 : 64,
                 borderRadius: 999,
                 background: "linear-gradient(135deg, #4F46E5, #BEF264)",
                 display: "grid",
                 placeItems: "center",
                 color: "#fff",
                 fontWeight: 700,
-                fontSize: 26,
+                fontSize: isMobile ? 22 : 26,
                 flexShrink: 0,
               }}
             >
@@ -119,10 +143,28 @@ export default function ProfilePageContent({ profile }: Props) {
             </span>
 
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.025em", lineHeight: 1.1 }}>
+              <div
+                style={{
+                  // Email + long display names need to break, not push the
+                  // pill out of the card on a 375px screen.
+                  fontSize: isMobile ? 22 : 28,
+                  fontWeight: 600,
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.15,
+                  wordBreak: "break-word",
+                }}
+              >
                 {displayName}
               </div>
-              <div style={{ ...MONO, fontSize: 13, color: "rgba(255,255,255,0.5)", marginTop: 4 }}>
+              <div
+                style={{
+                  ...MONO,
+                  fontSize: isMobile ? 12 : 13,
+                  color: "rgba(255,255,255,0.5)",
+                  marginTop: 4,
+                  wordBreak: "break-all",
+                }}
+              >
                 {profile.email}
               </div>
               <div
@@ -147,16 +189,29 @@ export default function ProfilePageContent({ profile }: Props) {
             </div>
           </div>
 
-          {/* Stats row */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+          {/* Stats row — 4 columns on desktop, 2×2 grid on mobile so the
+              cards don't squeeze. */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(4, 1fr)",
+              gap: isMobile ? 10 : 12,
+            }}
+          >
             <StatCard icon={<FlameIcon />} label="Streak" value={String(profile.streak)} unit="days" tone="warm" />
             <StatCard icon={<StarIcon />} label="Total XP" value={profile.xp.toLocaleString()} unit="xp" tone="cool" />
             <StatCard icon={<CheckIcon />} label="Lessons" value={String(profile.completedLessons)} unit="done" tone="violet" />
             <StatCard icon={<TrophyIcon />} label="Level" value={String(profile.level)} unit={`next: ${profile.level + 1}`} tone="warm" />
           </div>
 
-          {/* Language + account info */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          {/* Language + account info — side-by-side on desktop, stacked on mobile. */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+              gap: isMobile ? 12 : 16,
+            }}
+          >
 
             {/* Current language */}
             <div

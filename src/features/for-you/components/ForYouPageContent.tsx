@@ -26,9 +26,13 @@ export default function ForYouPageContent({ data }: Props) {
     <div
       style={{
         display: "grid",
-        // On mobile/tablet the sidebar becomes a drawer (rendered by MobileNav)
-        // so the main column gets the full viewport width.
-        gridTemplateColumns: isMobileOrTablet ? "1fr" : "260px 1fr",
+        // `minmax(0, 1fr)` (not bare `1fr`) so the main column can SHRINK
+        // below its min-content width. Without this, any wide child (e.g. the
+        // code window's `<pre white-space: pre>` in the hero) expands the
+        // grid track past the viewport — visible horizontal overflow on phones.
+        gridTemplateColumns: isMobileOrTablet
+          ? "minmax(0, 1fr)"
+          : "260px minmax(0, 1fr)",
         minHeight: "100vh",
         background: "#FAFAF7",
         color: "#0B0B0F",
@@ -37,7 +41,18 @@ export default function ForYouPageContent({ data }: Props) {
       <ForYouSidebar user={user} tracks={tracks} />
       <MobileNav user={user} tracks={tracks} activePage="home" />
 
-      <main style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
+      <main
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+          // Belt-and-suspenders: even with minmax(0, …) above, an explicit
+          // min-width:0 + max-width:100% makes every flex/grid descendant
+          // honour the parent's viewport bounds.
+          minWidth: 0,
+          maxWidth: "100%",
+        }}
+      >
         {/* Desktop top bar (search). Hidden on mobile — MobileNav handles it. */}
         <div className="hidden md:block">
           <ForYouTopBar />
@@ -69,7 +84,9 @@ export default function ForYouPageContent({ data }: Props) {
             <section
               style={{
                 display: "grid",
-                gridTemplateColumns: isMobileOrTablet ? "1fr" : "1.4fr 1fr",
+                gridTemplateColumns: isMobileOrTablet
+                  ? "minmax(0, 1fr)"
+                  : "minmax(0, 1.4fr) minmax(0, 1fr)",
                 gap: isMobileOrTablet ? 14 : 18,
               }}
             >
